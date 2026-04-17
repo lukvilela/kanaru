@@ -4,6 +4,10 @@ import { getKanaByGroup } from "@/lib/data";
 import { KanaGrid } from "@/components/KanaGrid";
 import type { KanaGroup } from "@/lib/types";
 
+export function generateStaticParams() {
+  return [{ group: "hiragana" }, { group: "katakana" }];
+}
+
 export default async function LearnGroup({ params }: { params: Promise<{ group: string }> }) {
   const { group } = await params;
   if (group !== "hiragana" && group !== "katakana") notFound();
