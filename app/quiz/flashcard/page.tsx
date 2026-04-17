@@ -15,7 +15,8 @@ function FlashcardInner() {
   const params = useSearchParams();
   const options = parseQuizParams(new URLSearchParams(params.toString()));
   const group = options.group ?? "both";
-  const optKey = `${group}|${(options.columns ?? []).join(",")}`;
+  const reverse = params.get("rev") === "1";
+  const optKey = `${group}|${(options.columns ?? []).join(",")}|${reverse}`;
 
   const [queue, setQueue] = useState<Kana[]>([]);
   const [index, setIndex] = useState(0);
@@ -85,7 +86,11 @@ function FlashcardInner() {
       <ProgressBar current={index} total={queue.length} label={groupLabel(group)} />
 
       <div className="mt-8 rounded-3xl border border-border bg-card p-10 text-center shadow-sm">
-        <span className="kana-hero block text-[10rem] leading-none text-ink animate-pop">{current.char}</span>
+        {reverse ? (
+          <span className="block text-7xl font-bold text-ink animate-pop">{current.romaji}</span>
+        ) : (
+          <span className="kana-hero block text-[10rem] leading-none text-ink animate-pop">{current.char}</span>
+        )}
       </div>
 
       <div className="mt-8 grid grid-cols-2 gap-3">
@@ -97,7 +102,9 @@ function FlashcardInner() {
               key={c.id}
               onClick={() => pick(c)}
               disabled={!!answered}
-              className={`group relative rounded-2xl border-2 p-5 text-xl font-semibold transition ${
+              className={`group relative rounded-2xl border-2 p-5 transition ${
+                reverse ? "text-4xl" : "text-xl font-semibold"
+              } ${
                 isCorrect
                   ? "border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950"
                   : isWrong
@@ -106,7 +113,7 @@ function FlashcardInner() {
               } disabled:cursor-not-allowed`}
             >
               <span className="absolute left-3 top-2 text-xs text-muted">{i + 1}</span>
-              {c.romaji}
+              <span className={reverse ? "kana-hero" : ""}>{reverse ? c.char : c.romaji}</span>
             </button>
           );
         })}
@@ -118,7 +125,7 @@ function FlashcardInner() {
 
       {answered && !answered.correct && (
         <p className="mt-4 text-center text-sm text-muted">
-          <strong className="text-ink">{current.char}</strong> = <strong className="text-accent">{current.romaji}</strong>
+          <strong className={`text-ink ${!reverse ? "kana-hero" : ""}`}>{current.char}</strong> = <strong className="text-accent">{current.romaji}</strong>
           {" — "}
           {current.mnemonic}
         </p>

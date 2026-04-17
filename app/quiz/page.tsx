@@ -43,11 +43,13 @@ const columnPresets: { label: string; cols: string[] }[] = [
 export default function QuizIndex() {
   const [group, setGroup] = useState("both");
   const [preset, setPreset] = useState(0);
+  const [reverse, setReverse] = useState(false);
 
   const query = new URLSearchParams();
   if (group !== "both") query.set("group", group);
   const cols = columnPresets[preset].cols;
   if (cols.length > 0) query.set("cols", cols.join(","));
+  if (reverse) query.set("rev", "1");
   const qs = query.toString();
 
   return (
@@ -72,7 +74,7 @@ export default function QuizIndex() {
             ))}
           </div>
         </div>
-        <div>
+        <div className="mb-4">
           <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Escopo</div>
           <div className="flex flex-wrap gap-2">
             {columnPresets.map((p, i) => (
@@ -86,6 +88,27 @@ export default function QuizIndex() {
                 {p.label}
               </button>
             ))}
+          </div>
+        </div>
+        <div>
+          <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Direção (só flashcard)</div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              onClick={() => setReverse(false)}
+              className={`rounded-full px-4 py-2 text-sm font-medium transition ${
+                !reverse ? "bg-accent text-white" : "bg-background hover:bg-accent-soft"
+              }`}
+            >
+              あ → a (reconhecer)
+            </button>
+            <button
+              onClick={() => setReverse(true)}
+              className={`rounded-full px-4 py-2 text-sm font-medium transition ${
+                reverse ? "bg-accent text-white" : "bg-background hover:bg-accent-soft"
+              }`}
+            >
+              a → あ (produzir)
+            </button>
           </div>
         </div>
       </div>
