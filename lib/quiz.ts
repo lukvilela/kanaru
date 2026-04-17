@@ -1,10 +1,12 @@
-import type { Kana, UserProgress } from "./types";
+import type { Kana, UserProgress, KanaColumn } from "./types";
 import { allKana } from "./data";
 import { isDue } from "./srs";
 
 export interface QuizOptions {
   group?: "hiragana" | "katakana" | "both";
   size?: number;
+  columns?: KanaColumn[];
+  categoryOnly?: "gojuon";
 }
 
 export function buildQuizPool(user: UserProgress, options: QuizOptions = {}): Kana[] {
@@ -12,8 +14,12 @@ export function buildQuizPool(user: UserProgress, options: QuizOptions = {}): Ka
   const size = options.size ?? 12;
 
   const source = allKana.filter((k) => {
-    if (group === "both") return true;
-    return k.group === group;
+    if (group !== "both" && k.group !== group) return false;
+    if (options.categoryOnly && k.category !== options.categoryOnly) return false;
+    if (options.columns && options.columns.length > 0 && k.column !== null) {
+      if (!options.columns.includes(k.column)) return false;
+    }
+    return true;
   });
 
   const withMeta = source.map((k) => {

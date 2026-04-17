@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useProgress } from "@/lib/store";
 import { buildChoices, buildQuizPool } from "@/lib/quiz";
+import { parseQuizParams } from "@/lib/quiz-params";
 import { allKana } from "@/lib/data";
 import type { Kana } from "@/lib/types";
 import { ProgressBar, Summary, groupLabel } from "@/components/QuizShared";
@@ -12,8 +13,9 @@ import { ProgressBar, Summary, groupLabel } from "@/components/QuizShared";
 function FlashcardInner() {
   const { progress, ready, recordAnswer } = useProgress();
   const params = useSearchParams();
-  const groupParam = params.get("group");
-  const group = groupParam === "hiragana" || groupParam === "katakana" ? groupParam : "both";
+  const options = parseQuizParams(new URLSearchParams(params.toString()));
+  const group = options.group ?? "both";
+  const optKey = `${group}|${(options.columns ?? []).join(",")}`;
 
   const [queue, setQueue] = useState<Kana[]>([]);
   const [index, setIndex] = useState(0);
@@ -23,11 +25,11 @@ function FlashcardInner() {
 
   useEffect(() => {
     if (!ready) return;
-    setQueue(buildQuizPool(progress, { group }));
+    setQueue(buildQuizPool(progress, options));
     setIndex(0);
     setSession({ correct: 0, total: 0 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, group]);
+  }, [ready, optKey]);
 
   const current = queue[index];
 
@@ -53,6 +55,19 @@ function FlashcardInner() {
     }, 900);
   };
 
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (answered || !current || choices.length === 0) return;
+      const n = parseInt(e.key, 10);
+      if (n >= 1 && n <= choices.length) {
+        pick(choices[n - 1]);
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [choices, answered, current]);
+
   if (!ready) return <div className="mx-auto max-w-2xl px-6 py-20 text-center text-muted">Carregando…</div>;
   if (queue.length === 0) return (
     <div className="mx-auto max-w-2xl px-6 py-20 text-center">
@@ -62,7 +77,7 @@ function FlashcardInner() {
   );
 
   if (index >= queue.length) {
-    return <Summary session={session} groupLabel={groupLabel(group)} href="/quiz/flashcard" group={group} />;
+    return <Summary session={session} groupLabel={groupLabel(group)} href="/quiz/flashcard" group={group} queryString={params.toString()} />;
   }
 
   return (
@@ -74,7 +89,7 @@ function FlashcardInner() {
       </div>
 
       <div className="mt-8 grid grid-cols-2 gap-3">
-        {choices.map((c) => {
+        {choices.map((c, i) => {
           const isCorrect = answered && c.romaji === current.romaji;
           const isWrong = answered?.id === c.id && !answered.correct;
           return (
@@ -82,7 +97,7 @@ function FlashcardInner() {
               key={c.id}
               onClick={() => pick(c)}
               disabled={!!answered}
-              className={`rounded-2xl border-2 p-5 text-xl font-semibold transition ${
+              className={`group relative rounded-2xl border-2 p-5 text-xl font-semibold transition ${
                 isCorrect
                   ? "border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950"
                   : isWrong
@@ -90,11 +105,16 @@ function FlashcardInner() {
                   : "border-border bg-card hover:border-accent hover:bg-accent-soft"
               } disabled:cursor-not-allowed`}
             >
+              <span className="absolute left-3 top-2 text-xs text-muted">{i + 1}</span>
               {c.romaji}
             </button>
           );
         })}
       </div>
+
+      <p className="mt-3 text-center text-xs text-muted">
+        Dica: aperte <kbd className="rounded bg-border px-1.5 py-0.5">1-4</kbd> no teclado
+      </p>
 
       {answered && !answered.correct && (
         <p className="mt-4 text-center text-sm text-muted">

@@ -5,14 +5,16 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useProgress } from "@/lib/store";
 import { buildQuizPool, shuffle } from "@/lib/quiz";
+import { parseQuizParams } from "@/lib/quiz-params";
 import type { Kana } from "@/lib/types";
 import { groupLabel } from "@/components/QuizShared";
 
 function DragInner() {
   const { progress, ready, recordAnswer } = useProgress();
   const params = useSearchParams();
-  const groupParam = params.get("group");
-  const group = groupParam === "hiragana" || groupParam === "katakana" ? groupParam : "both";
+  const options = parseQuizParams(new URLSearchParams(params.toString()));
+  const group = options.group ?? "both";
+  const optKey = `${group}|${(options.columns ?? []).join(",")}`;
 
   const [round, setRound] = useState(0);
   const [batch, setBatch] = useState<Kana[]>([]);
@@ -28,10 +30,10 @@ function DragInner() {
     if (!ready) return;
     newRound();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, group, round]);
+  }, [ready, optKey, round]);
 
   const newRound = () => {
-    const pool = buildQuizPool(progress, { group, size: ROUND_SIZE });
+    const pool = buildQuizPool(progress, { ...options, size: ROUND_SIZE });
     setBatch(pool);
     setKanaOrder(shuffle(pool));
     setRomajiOrder(shuffle(pool));

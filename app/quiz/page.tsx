@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useState } from "react";
 
 const modes = [
   {
@@ -21,17 +24,77 @@ const modes = [
   },
 ];
 
+const groups = [
+  { value: "both", label: "Hiragana + Katakana" },
+  { value: "hiragana", label: "Só Hiragana" },
+  { value: "katakana", label: "Só Katakana" },
+];
+
+const columnPresets: { label: string; cols: string[] }[] = [
+  { label: "Todos", cols: [] },
+  { label: "Vogais (a i u e o)", cols: ["a", "i", "u", "e", "o"] },
+  { label: "Coluna A", cols: ["a"] },
+  { label: "Coluna I", cols: ["i"] },
+  { label: "Coluna U", cols: ["u"] },
+  { label: "Coluna E", cols: ["e"] },
+  { label: "Coluna O", cols: ["o"] },
+];
+
 export default function QuizIndex() {
+  const [group, setGroup] = useState("both");
+  const [preset, setPreset] = useState(0);
+
+  const query = new URLSearchParams();
+  if (group !== "both") query.set("group", group);
+  const cols = columnPresets[preset].cols;
+  if (cols.length > 0) query.set("cols", cols.join(","));
+  const qs = query.toString();
+
   return (
     <div className="mx-auto w-full max-w-4xl px-6 py-16">
-      <h1 className="mb-3 text-4xl font-bold tracking-tight">Escolha um modo</h1>
-      <p className="mb-10 text-muted">Cada modo treina um aspecto diferente. Alterne entre eles.</p>
+      <h1 className="mb-3 text-4xl font-bold tracking-tight">Praticar</h1>
+      <p className="mb-8 text-muted">Escolha o alfabeto e o escopo, depois o modo.</p>
+
+      <div className="mb-6 rounded-2xl border border-border bg-card p-5">
+        <div className="mb-4">
+          <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Alfabeto</div>
+          <div className="flex flex-wrap gap-2">
+            {groups.map((g) => (
+              <button
+                key={g.value}
+                onClick={() => setGroup(g.value)}
+                className={`rounded-full px-4 py-2 text-sm font-medium transition ${
+                  group === g.value ? "bg-accent text-white" : "bg-background hover:bg-accent-soft"
+                }`}
+              >
+                {g.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Escopo</div>
+          <div className="flex flex-wrap gap-2">
+            {columnPresets.map((p, i) => (
+              <button
+                key={p.label}
+                onClick={() => setPreset(i)}
+                className={`rounded-full px-4 py-2 text-sm font-medium transition ${
+                  preset === i ? "bg-accent text-white" : "bg-background hover:bg-accent-soft"
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
 
       <div className="grid gap-6 md:grid-cols-3">
         {modes.map((m) => (
           <Link
             key={m.slug}
-            href={`/quiz/${m.slug}`}
+            href={`/quiz/${m.slug}${qs ? `?${qs}` : ""}`}
             className="group rounded-3xl border border-border bg-card p-8 transition hover:border-accent/40 hover:shadow-xl"
           >
             <div className="mb-4 text-5xl">{m.emoji}</div>

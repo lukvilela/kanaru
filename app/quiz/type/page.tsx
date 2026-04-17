@@ -5,14 +5,16 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useProgress } from "@/lib/store";
 import { buildQuizPool } from "@/lib/quiz";
+import { parseQuizParams } from "@/lib/quiz-params";
 import type { Kana } from "@/lib/types";
 import { ProgressBar, Summary, groupLabel } from "@/components/QuizShared";
 
 function TypeInner() {
   const { progress, ready, recordAnswer } = useProgress();
   const params = useSearchParams();
-  const groupParam = params.get("group");
-  const group = groupParam === "hiragana" || groupParam === "katakana" ? groupParam : "both";
+  const options = parseQuizParams(new URLSearchParams(params.toString()));
+  const group = options.group ?? "both";
+  const optKey = `${group}|${(options.columns ?? []).join(",")}`;
 
   const [queue, setQueue] = useState<Kana[]>([]);
   const [index, setIndex] = useState(0);
@@ -23,12 +25,12 @@ function TypeInner() {
 
   useEffect(() => {
     if (!ready) return;
-    setQueue(buildQuizPool(progress, { group }));
+    setQueue(buildQuizPool(progress, options));
     setIndex(0);
     setValue("");
     setSession({ correct: 0, total: 0 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, group]);
+  }, [ready, optKey]);
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -65,7 +67,7 @@ function TypeInner() {
   );
 
   if (index >= queue.length) {
-    return <Summary session={session} groupLabel={groupLabel(group)} href="/quiz/type" group={group} />;
+    return <Summary session={session} groupLabel={groupLabel(group)} href="/quiz/type" group={group} queryString={params.toString()} />;
   }
 
   return (
